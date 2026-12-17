@@ -1,0 +1,12 @@
+{
+  "name": "moneywise",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Student pocket money and savings tracker",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test tests/moneywise.test.js"
+  }
+}

@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" id="theme-color-meta" content="#F8F9FA" />
+    <script>
+      // Apply the saved theme right away so dark mode never flashes white on load.
+      // Keep the storage key in sync with STORAGE_KEY in app.js.
+      (function () {
+        try {
+          var savedText = localStorage.getItem('moneywise-state-v1');
+          var savedData = savedText ? JSON.parse(savedText) : null;
+          var themeChoice = 'system';
+          if (savedData && (savedData.theme === 'dark' || savedData.theme === 'light')) {
+            themeChoice = savedData.theme;
+          }
+          var useDark = themeChoice === 'dark';
+          if (themeChoice === 'system' && window.matchMedia) {
+            useDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          }
+          document.documentElement.classList.toggle('dark', useDark);
+          var meta = document.getElementById('theme-color-meta');
+          if (meta) meta.content = useDark ? '#0A0A0A' : '#F8F9FA';
+        } catch (error) {}
+      })();
+    </script>
+    <meta name="description" content="MoneyWise is a student-friendly pocket money and savings tracker for logging money in/out, tracking spending categories, and reaching savings goals." />
+    <title>MoneyWise: Pocket Money &amp; Savings Tracker</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" sizes="any" />
+    <!-- PNG fallback for browsers that do not support SVG icons (older Safari). -->
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+    <!-- Home-screen icon for iPhone and iPad. -->
+    <link rel="apple-touch-icon" href="favicon-180.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="ambient-glow" aria-hidden="true">
+      <span class="glow-orb glow-orb-primary"></span>
+      <span class="glow-orb glow-orb-secondary"></span>
+    </div>
+
+    <div class="app-shell" id="appShell">
+      <!-- Fixed Glassmorphic Top Header -->
+      <header class="app-header" id="appHeader">
+        <a href="./" class="brand-link" data-nav="home" aria-label="MoneyWise Home">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2 4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3Z" />
+              <path d="m8.5 13.5 2.5-2.5 2 2 3.5-4" />
+              <path d="M14 9h2.5v2.5" />
+            </svg>
+          </span>
+          <span class="brand-text">MoneyWise</span>
+        </a>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            id="alertsToggleBtn"
+            aria-label="Open smart alerts"
+            aria-expanded="false"
+            aria-controls="alertsPanel"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+              <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+            </svg>
+            <span class="alert-badge hidden" id="alertsBadge">0</span>
+          </button>
+
+          <button
+            type="button"
+            class="icon-btn"
+            id="settingsHeaderBtn"
+            data-nav="settings"
+            aria-label="Open settings"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Smart Alerts Popover -->
+      <div class="popover-backdrop hidden" id="alertsBackdrop"></div>
+      <section class="glass-panel alerts-popover hidden" id="alertsPanel" role="dialog" aria-label="Smart Alerts">
+        <div class="popover-header">
+          <h2 class="popover-title">Smart Alerts</h2>
+          <button type="button" class="text-btn" id="closeAlertsBtn">Close</button>
+        </div>
+        <div class="alerts-popover-list" id="alertsPopoverList"></div>
+      </section>
+
+      <!-- Main Scrollable Content -->
+      <main class="app-main">
+        <!-- HOME / DASHBOARD VIEW -->
+        <section class="page-view" id="view-home" data-view="home">
+          <!-- Hero Balance Card -->
+          <article class="glass-card hero-card" data-tour="home-overview">
+            <div class="hero-top">
+              <div>
+                <p class="eyebrow">CURRENT BALANCE</p>
+                <p class="hero-amount tabular-nums" id="heroBalance">₹0.00</p>
+              </div>
+              <div class="sparkline-wrap" aria-hidden="true" id="heroSparkline"></div>
+            </div>
+
+            <div class="hero-metrics">
+              <div class="hero-metric">
+                <span class="metric-label metric-in">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>
+                  Received
+                </span>
+                <span class="metric-val tabular-nums" id="heroReceived">₹0.00</span>
+              </div>
+              <div class="hero-metric">
+                <span class="metric-label metric-out">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 7 10 10M17 7v10H7"/></svg>
+                  Spent
+                </span>
+                <span class="metric-val tabular-nums" id="heroSpent">₹0.00</span>
+              </div>
+              <div class="hero-metric">
+                <span class="metric-label metric-goal">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
+                  Goal
+                </span>
+                <span class="metric-val tabular-nums" id="heroGoalPct">0.0%</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Quick Actions Strip -->
+          <div class="quick-actions" data-tour="quick-actions" aria-label="Quick actions">
+            <button type="button" class="quick-action-btn" id="qaAddOut">
+              <span class="quick-tile tint-teal" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg>
+              </span>
+              <span class="quick-label">Add Entry</span>
+            </button>
+            <button type="button" class="quick-action-btn" id="qaAddIn">
+              <span class="quick-tile tint-green" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+              </span>
+              <span class="quick-label">Money In</span>
+            </button>
+            <button type="button" class="quick-action-btn" data-nav="history">
+              <span class="quick-tile tint-indigo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8"/></svg>
+              </span>
+              <span class="quick-label">History</span>
+            </button>
+            <button type="button" class="quick-action-btn" data-nav="goal">
+              <span class="quick-tile tint-amber" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
+              </span>
+              <span class="quick-label">Goal</span>
+            </button>
+            <button type="button" class="quick-action-btn" data-nav="coach">
+              <span class="quick-tile tint-purple" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+              </span>
+              <span class="quick-label">Coach</span>
+            </button>
+          </div>
+
+          <!-- Smart Alerts Card (F6) -->
+          <article class="glass-card section-card">
+            <div class="section-head">
+              <h2 class="section-title">Smart Alerts</h2>
+              <span class="pill-badge" id="streakBadge">0d no-spend</span>
+            </div>
+            <div class="alerts-stack" id="homeAlertsList"></div>
+          </article>
+
+          <!-- Merged Spending + Savings Goal Overview -->
+          <article class="glass-card insights-card">
+            <div class="insights-grid">
+              <!-- Spending by Category Chart (F5) -->
+              <section class="insights-panel" aria-labelledby="homeChartTitle">
+                <div class="section-head">
+                  <h2 class="section-title" id="homeChartTitle">Spending by Category</h2>
+                  <button type="button" class="link-btn" data-nav="history">
+                    Details
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                  </button>
+                </div>
+                <div id="homeChartContainer"></div>
+              </section>
+
+              <!-- Goal Summary (F5) -->
+              <section class="insights-panel" aria-labelledby="homeGoalTitle">
+                <div class="section-head">
+                  <h2 class="section-title" id="homeGoalTitle">Savings Goal</h2>
+                  <button type="button" class="link-btn" data-nav="goal">
+                    Manage
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                  </button>
+                </div>
+                <div id="homeGoalSummary"></div>
+              </section>
+            </div>
+          </article>
+
+          <!-- Recent Entries -->
+          <article class="glass-card section-card no-pad-list">
+            <div class="section-head card-pad-head">
+              <h2 class="section-title">Recent Entries</h2>
+              <button type="button" class="link-btn" data-nav="history">
+                View All
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+            </div>
+            <div id="homeRecentList"></div>
+          </article>
+        </section>
+
+        <!-- HISTORY VIEW (F2, F3, F4) -->
+        <section class="page-view hidden" id="view-history" data-view="history">
+          <div class="page-head">
+            <h1 class="page-title">Saved History</h1>
+            <button type="button" class="btn btn-primary btn-sm" id="historyAddBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+              Add
+            </button>
+          </div>
+
+          <!-- Search Box -->
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder="Search note or category..."
+              inputmode="search"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              enterkeyhint="search"
+              aria-label="Search saved entries"
+            />
+            <button type="button" class="search-clear hidden" id="clearSearchBtn" aria-label="Clear search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <!-- Quick Filter Pills -->
+          <div class="filter-pills" data-tour="history-filters" role="group" aria-label="Filter entries">
+            <button type="button" class="pill-filter active" data-type-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="pill-filter" data-type-filter="in" aria-pressed="false">Money In</button>
+            <button type="button" class="pill-filter" data-type-filter="out" aria-pressed="false">Money Out</button>
+            <button type="button" class="pill-filter" id="thisWeekPill" aria-pressed="false">This Week</button>
+            <button type="button" class="pill-filter" id="toggleFiltersBtn" aria-expanded="false" aria-controls="filterPanel">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+              Filters
+            </button>
+          </div>
+
+          <!-- Collapsible Category + Date Range Filters -->
+          <div class="glass-card filter-panel hidden" id="filterPanel">
+            <div class="filter-grid">
+              <div class="field-group">
+                <label class="field-label-sm" id="filterCategoryLabel" for="filterCategoryBtn">Category</label>
+                <div class="select-wrap" id="filterCategoryWrap">
+                  <button
+                    type="button"
+                    id="filterCategoryBtn"
+                    class="form-control-sm select-trigger"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                    aria-labelledby="filterCategoryLabel filterCategoryValue"
+                    aria-controls="filterCategoryMenu"
+                  >
+                    <span class="select-trigger-text" id="filterCategoryValue">All Categories</span>
+                    <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                  <div class="select-menu hidden" id="filterCategoryMenu" role="listbox" aria-labelledby="filterCategoryLabel"></div>
+                </div>
+              </div>
+              <div class="field-group">
+                <label class="field-label-sm" for="filterFromDate">From Date</label>
+                <input type="date" id="filterFromDate" class="form-control-sm" />
+              </div>
+              <div class="field-group">
+                <label class="field-label-sm" for="filterToDate">To Date</label>
+                <input type="date" id="filterToDate" class="form-control-sm" />
+              </div>
+            </div>
+            <div class="filter-panel-foot">
+              <span class="filter-count" id="filterCountLabel">0 entries</span>
+              <button type="button" class="text-btn" id="resetFiltersBtn">Reset Filters</button>
+            </div>
+          </div>
+
+          <!-- Grouped History List -->
+          <div id="historyList"></div>
+        </section>
+
+        <!-- GOAL & BUDGET VIEW (Section 2, F5, Section 7 Extras) -->
+        <section class="page-view hidden" id="view-goal" data-view="goal">
+          <div class="page-head">
+            <h1 class="page-title">Goal &amp; Budget</h1>
+          </div>
+
+          <article class="glass-card insights-card">
+            <div class="insights-grid">
+              <!-- Savings Goal Form + Progress -->
+              <section class="insights-panel" aria-labelledby="goalSectionTitle">
+                <div class="section-head">
+                  <h2 class="section-title" id="goalSectionTitle">Savings Goal</h2>
+                  <span class="pill-badge" id="goalStatusPill">Active</span>
+                </div>
+
+                <div id="goalVisualCard" class="goal-visual-block"></div>
+
+                <!-- Using type="search" prevents browser autofill popups on amount and text fields. -->
+                <form id="goalForm" class="stack-form" autocomplete="off" novalidate>
+                  <div class="field-group">
+                    <label class="field-label" for="goalTitleInput">What are you saving for?</label>
+                    <input type="search" id="goalTitleInput" class="form-control" placeholder="e.g., Headphones" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="next" maxlength="60" />
+                  </div>
+                  <div class="form-row-2">
+                    <div class="field-group">
+                      <label class="field-label" for="goalAmountInput">Target Amount (₹) *</label>
+                      <input type="search" id="goalAmountInput" class="form-control" placeholder="2000" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" required />
+                    </div>
+                    <div class="field-group">
+                      <label class="field-label" for="goalDateInput">Target Date *</label>
+                      <input type="date" id="goalDateInput" class="form-control" required />
+                    </div>
+                  </div>
+                  <p class="form-error hidden" id="goalError"></p>
+                  <button type="submit" class="btn btn-primary goal-save-btn">Save Goal</button>
+                </form>
+              </section>
+
+              <!-- Monthly Budget + No-Spend Streak -->
+              <section class="insights-panel goal-side-panel">
+                <section data-tour="goal-budget" aria-labelledby="budgetSectionTitle">
+                  <div class="section-head">
+                    <h2 class="section-title" id="budgetSectionTitle">Monthly Spending Budget</h2>
+                    <span class="pill-badge" id="budgetStatusPill">Not set</span>
+                  </div>
+                  <div id="budgetSummaryBlock"></div>
+                  <form id="budgetForm" class="inline-budget-form" autocomplete="off" novalidate>
+                    <div class="field-group flex-1">
+                      <label class="field-label" for="budgetLimitInput">Monthly Limit (₹)</label>
+                      <input type="search" id="budgetLimitInput" class="form-control" placeholder="e.g., 1500" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" />
+                    </div>
+                    <button type="submit" class="btn btn-primary">Set Limit</button>
+                  </form>
+                  <p class="form-error hidden" id="budgetError"></p>
+                </section>
+
+                <section class="milestones-section" aria-labelledby="milestonesSectionTitle">
+                  <div class="section-head">
+                    <h2 class="section-title" id="milestonesSectionTitle">No-Spend Streak &amp; Milestones</h2>
+                  </div>
+                  <div id="milestonesBlock"></div>
+                </section>
+              </section>
+            </div>
+          </article>
+        </section>
+
+        <!-- AI MONEY COACH VIEW (Section 7 Extra) -->
+        <section class="page-view hidden" id="view-coach" data-view="coach">
+          <div class="page-head">
+            <h1 class="page-title">AI Money Coach</h1>
+          </div>
+
+          <article class="glass-card coach-hero" data-tour="coach-hero">
+            <div class="coach-hero-top">
+              <span class="coach-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+              </span>
+              <div>
+                <h2 class="coach-title">MoneyWise AI Agent</h2>
+                <p class="coach-subtitle">Finance-only AI powered by your live MoneyWise data.</p>
+              </div>
+            </div>
+            <div class="coach-hero-actions">
+              <button type="button" class="btn btn-light-solid" id="openCoachChatBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span>Open AI Agent</span>
+              </button>
+              <button type="button" class="btn coach-hero-secondary" id="askCoachBtn">
+                Full Review
+              </button>
+            </div>
+          </article>
+
+          <article class="glass-card section-card">
+            <div class="section-head coach-chat-head">
+              <div>
+                <h2 class="section-title">Quick Finance Topics</h2>
+                <p class="meta-text coach-context-status" id="coachContextStatus">0 entries • Goal &amp; budget synced</p>
+              </div>
+              <span class="pill-badge" id="coachModeBadge">Ready</span>
+            </div>
+
+            <div class="coach-prompts" id="coachQuickPrompts" aria-label="Suggested finance questions">
+              <button type="button" class="coach-prompt-chip" data-coach-prompt="Where is most of my money going and how can I save more?">Save more</button>
+              <button type="button" class="coach-prompt-chip" data-coach-prompt="Am I on track for my savings goal and what daily pace do I need?">Goal pace</button>
+              <button type="button" class="coach-prompt-chip" data-coach-prompt="Break down all my spending categories and my entries from this week.">This week</button>
+              <button type="button" class="coach-prompt-chip" data-coach-prompt="How is my monthly budget looking right now?">Budget check</button>
+            </div>
+
+            <button type="button" class="coach-preview-box hidden" id="coachCardPreview">
+              <span class="coach-preview-head">
+                <span class="coach-preview-label">Latest reply</span>
+                <span class="coach-preview-link">Continue full screen</span>
+              </span>
+              <span class="coach-preview-text" id="coachCardPreviewText"></span>
+            </button>
+          </article>
+
+          <details class="glass-card coach-context-details">
+            <summary class="coach-context-summary">
+              <span class="coach-context-left">
+                <span class="section-title">Live Data Shared</span>
+                <span class="meta-text tabular-nums" id="coachSummaryCount">0 entries • 0 / 1500</span>
+              </span>
+              <svg class="coach-context-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="coach-context-body">
+              <p class="summary-preview-text" id="coachSummaryPreview"></p>
+            </div>
+          </details>
+        </section>
+
+        <!-- SETTINGS VIEW (FinanceHub Settings Design) -->
+        <section class="page-view hidden" id="view-settings" data-view="settings">
+          <div class="page-head">
+            <h1 class="page-title">Settings</h1>
+          </div>
+
+          <div class="settings-groups">
+            <!-- Appearance -->
+            <article class="glass-card settings-card" data-tour="settings-theme">
+              <div class="settings-card-head">
+                <p class="eyebrow">APPEARANCE</p>
+              </div>
+
+              <div class="settings-block">
+                <span class="field-label">Theme</span>
+                <div class="settings-segment settings-segment-3" role="group" aria-label="Theme preference">
+                  <button type="button" class="settings-seg-btn" data-theme-mode="light" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                    <span>Light</span>
+                  </button>
+                  <button type="button" class="settings-seg-btn" data-theme-mode="dark" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                    <span>Dark</span>
+                  </button>
+                  <button type="button" class="settings-seg-btn" data-theme-mode="system" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+                    <span>Auto</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Preferences -->
+            <article class="glass-card settings-card" data-tour="settings-preferences">
+              <div class="settings-card-head">
+                <p class="eyebrow">PREFERENCES</p>
+              </div>
+
+              <div class="settings-row settings-divide">
+                <div class="settings-row-left">
+                  <span class="settings-icon tint-indigo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
+                  </span>
+                  <div class="settings-text">
+                    <p class="settings-row-title">Notifications</p>
+                    <p class="settings-row-sub">Show the alert count on the bell</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="switch-btn active"
+                  id="notificationsToggleBtn"
+                  role="switch"
+                  aria-checked="true"
+                  aria-label="Toggle alert count badge"
+                >
+                  <span class="switch-thumb"></span>
+                </button>
+              </div>
+
+              <div class="settings-row">
+                <div class="settings-row-left">
+                  <span class="settings-icon tint-purple" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+                  </span>
+                  <div class="settings-text">
+                    <p class="settings-row-title">Guided Tour</p>
+                    <p class="settings-row-sub">Replay the welcome walkthrough</p>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="replayTourBtn">Replay</button>
+              </div>
+            </article>
+
+            <!-- Data -->
+            <article class="glass-card settings-card" data-tour="settings-data">
+              <div class="settings-card-head">
+                <p class="eyebrow">DATA</p>
+              </div>
+
+              <div class="settings-row settings-divide">
+                <div class="settings-row-left">
+                  <span class="settings-icon tint-green" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                  </span>
+                  <div class="settings-text">
+                    <p class="settings-row-title">Export Data</p>
+                    <p class="settings-row-sub">Download JSON backup</p>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="exportDataBtn">Export</button>
+              </div>
+
+              <div class="settings-row settings-divide">
+                <div class="settings-row-left">
+                  <span class="settings-icon tint-blue" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                  </span>
+                  <div class="settings-text">
+                    <p class="settings-row-title">Import Data</p>
+                    <p class="settings-row-sub">Restore from JSON backup</p>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="importDataBtn">Import</button>
+                <input type="file" id="importDataInput" accept="application/json,.json" class="hidden" />
+              </div>
+              <p class="form-error settings-error hidden" id="importError"></p>
+
+              <div class="settings-row settings-divide">
+                <div class="settings-row-left">
+                  <span class="settings-icon tint-purple" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                  </span>
+                  <div class="settings-text">
+                    <p class="settings-row-title">Load Sample Student Data</p>
+                    <p class="settings-row-sub">Preview with fictional pocket money entries</p>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="settingsSampleBtn">Load</button>
+              </div>
+
+              <div class="settings-row">
+                <div class="settings-row-left">
+                  <span class="settings-icon tint-rose" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                  </span>
+                  <div class="settings-text">
+                    <p class="settings-row-title text-danger">Clear All Data</p>
+                    <p class="settings-row-sub">This cannot be undone</p>
+                  </div>
+                </div>
+                <button type="button" class="btn btn-danger-outline btn-sm" id="settingsResetBtn">Clear</button>
+              </div>
+            </article>
+
+            <!-- About -->
+            <div class="settings-about">
+              <span class="brand-icon settings-about-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2 4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3Z" />
+                  <path d="m8.5 13.5 2.5-2.5 2 2 3.5-4" />
+                  <path d="M14 9h2.5v2.5" />
+                </svg>
+              </span>
+              <p class="settings-about-name">MoneyWise</p>
+              <p class="settings-about-meta">Version 1.0.0</p>
+              <p class="settings-about-meta">Your student pocket money &amp; savings companion</p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Fixed Glassmorphic Bottom Navigation Bar -->
+      <nav class="app-bottom-nav" aria-label="Bottom navigation">
+        <div class="app-bottom-nav-inner">
+          <button type="button" class="nav-tab active" data-nav="home" aria-current="page">
+            <span class="nav-indicator" aria-hidden="true"></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            <span class="nav-tab-label">Home</span>
+          </button>
+          <button type="button" class="nav-tab" data-nav="history">
+            <span class="nav-indicator" aria-hidden="true"></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8"/></svg>
+            <span class="nav-tab-label">History</span>
+          </button>
+          <button type="button" class="nav-tab" data-nav="goal">
+            <span class="nav-indicator" aria-hidden="true"></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+            <span class="nav-tab-label">Goal</span>
+          </button>
+          <button type="button" class="nav-tab" data-nav="coach">
+            <span class="nav-indicator" aria-hidden="true"></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+            <span class="nav-tab-label">Coach</span>
+          </button>
+          <button type="button" class="nav-tab" data-nav="settings">
+            <span class="nav-indicator" aria-hidden="true"></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span class="nav-tab-label">Settings</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+
+    <!-- First-Visit Welcome Screen -->
+    <div class="welcome-backdrop hidden" id="welcomeOverlay" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeDesc">
+      <div class="glass-panel welcome-card">
+        <span class="welcome-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3Z"/><path d="m8.5 13.5 2.5-2.5 2 2 3.5-4"/><path d="M14 9h2.5v2.5"/></svg>
+        </span>
+        <p class="eyebrow">WELCOME TO MONEYWISE</p>
+        <h1 class="welcome-title" id="welcomeTitle">Your pocket money, made wise.</h1>
+        <p class="welcome-desc" id="welcomeDesc">Track money in and out, see where it goes, and save for what matters.</p>
+        <ul class="welcome-points">
+          <li>Log money in or out in seconds</li>
+          <li>See your balance, spending and goal progress</li>
+          <li>Get a daily savings plan from your own numbers</li>
+        </ul>
+        <p class="welcome-privacy">No account needed. Your money records stay in this browser; the optional coach sees your MoneyWise data only when you ask.</p>
+        <div class="welcome-actions">
+          <button type="button" class="btn btn-primary btn-full" id="welcomeStartTourBtn">Take the quick tour</button>
+          <button type="button" class="btn btn-outline btn-full" id="welcomeExploreBtn">Explore on my own</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Guided Tour Layer -->
+    <div class="tour-layer hidden" id="tourOverlay">
+      <div class="tour-shield" aria-hidden="true"></div>
+      <div class="tour-spotlight" id="tourSpotlight" aria-hidden="true"></div>
+      <section class="glass-panel tour-card" id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourText">
+        <div class="tour-card-head">
+          <span class="tour-step-pill" id="tourStepPill"></span>
+          <button type="button" class="text-btn" id="tourSkipBtn">Skip Tour</button>
+        </div>
+        <h2 class="tour-title" id="tourTitle" tabindex="-1"></h2>
+        <p class="tour-text" id="tourText"></p>
+        <div class="tour-card-foot">
+          <div class="tour-dots" id="tourDots" aria-hidden="true"></div>
+          <div class="tour-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="tourBackBtn">Back</button>
+            <button type="button" class="btn btn-primary btn-sm" id="tourNextBtn">Next</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Add / Edit Entry Bottom Sheet Modal -->
+    <div class="modal-backdrop hidden" id="entryModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="entryModalTitle">
+      <div class="glass-panel modal-sheet">
+        <div class="modal-head">
+          <h2 class="modal-title" id="entryModalTitle">Add Entry</h2>
+          <button type="button" class="icon-btn icon-btn-sm" id="closeEntryModalBtn" aria-label="Close entry form">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Using type="search" prevents browser autofill popups on entry inputs. -->
+        <form id="entryForm" class="stack-form" autocomplete="off" novalidate>
+          <!-- Money In / Out Segmented Toggle -->
+          <div class="segmented-control" role="group" aria-label="Money in or out">
+            <button type="button" class="segment-btn active" data-entry-type="out" aria-pressed="true">Money Out</button>
+            <button type="button" class="segment-btn" data-entry-type="in" aria-pressed="false">Money In</button>
+          </div>
+
+          <!-- Amount -->
+          <div class="field-group">
+            <label class="field-label" for="entryAmountInput">Amount (₹) *</label>
+            <div class="amount-input-wrap">
+              <span class="currency-prefix">₹</span>
+              <input type="search" id="entryAmountInput" class="amount-input" placeholder="0.00" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" required />
+            </div>
+          </div>
+
+          <!-- Category Pills -->
+          <div class="field-group">
+            <span class="field-label" id="entryCategoryLabel">Category *</span>
+            <div class="category-pills" id="entryCategoryPills" role="group" aria-labelledby="entryCategoryLabel"></div>
+            <input type="search" id="entryCustomCategory" class="form-control hidden" placeholder="Type custom category..." inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" maxlength="40" aria-label="Custom category name" />
+          </div>
+
+          <!-- Date -->
+          <div class="field-group">
+            <label class="field-label" for="entryDateInput">Date *</label>
+            <input type="date" id="entryDateInput" class="form-control" required />
+          </div>
+
+          <!-- Optional Note -->
+          <div class="field-group">
+            <label class="field-label" for="entryNoteInput">Note (Optional)</label>
+            <input type="search" id="entryNoteInput" class="form-control" placeholder="e.g., Canteen snacks with friends" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done" maxlength="120" />
+          </div>
+
+          <p class="form-error hidden" id="entryError"></p>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-danger-outline hidden" id="entryModalDeleteBtn">Delete</button>
+            <button type="button" class="btn btn-outline flex-1" id="cancelEntryModalBtn">Cancel</button>
+            <button type="submit" class="btn btn-primary flex-1" id="saveEntryBtn">Save Entry</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Confirm Dialog Modal -->
+    <div class="modal-backdrop modal-backdrop-center hidden" id="confirmModalBackdrop" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+      <div class="glass-panel confirm-dialog">
+        <div class="confirm-body">
+          <div class="confirm-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>
+          </div>
+          <div class="confirm-text-wrap">
+            <h2 class="confirm-title" id="confirmTitle">Confirm Action</h2>
+            <p class="confirm-desc" id="confirmMessage"></p>
+          </div>
+        </div>
+        <div class="confirm-actions">
+          <button type="button" class="btn btn-outline" id="confirmCancelBtn">Cancel</button>
+          <button type="button" class="btn btn-danger" id="confirmOkBtn">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-Screen AI Agent Overlay -->
+    <div
+      class="coach-fs-overlay hidden"
+      id="coachChatOverlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="coachFsTitle"
+    >
+      <header class="coach-fs-header">
+        <div class="coach-fs-header-inner">
+          <button type="button" class="icon-btn" id="closeCoachChatBtn" aria-label="Close AI Agent">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <div class="coach-fs-title-wrap">
+            <div class="coach-fs-title-row">
+              <h2 class="coach-fs-title" id="coachFsTitle">MoneyWise AI</h2>
+              <span class="pill-badge" id="coachFsBadge">Ready</span>
+            </div>
+            <p class="meta-text coach-context-status" id="coachFsStatus">0 entries • Goal &amp; budget synced</p>
+          </div>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm coach-new-chat-btn"
+            id="clearCoachChatBtn"
+            title="Click for a new chat. Hold on touch, right-click, or press Shift+F10 to see chat history."
+            aria-describedby="newChatHint"
+          >New Chat</button>
+          <span class="visually-hidden" id="newChatHint">Hold on touch, right-click, or press Shift+F10 to see chat history.</span>
+        </div>
+      </header>
+
+      <div class="coach-fs-body">
+        <div class="coach-fs-inner">
+          <div class="coach-prompts coach-fs-prompts" id="coachFsQuickPrompts" aria-label="Suggested finance questions">
+            <button type="button" class="coach-prompt-chip" data-coach-prompt="Where is most of my money going and how can I save more?">Save more</button>
+            <button type="button" class="coach-prompt-chip" data-coach-prompt="Am I on track for my savings goal and what daily pace do I need?">Goal pace</button>
+            <button type="button" class="coach-prompt-chip" data-coach-prompt="Break down all my spending categories and my entries from this week.">This week</button>
+            <button type="button" class="coach-prompt-chip" data-coach-prompt="How is my monthly budget looking right now?">Budget check</button>
+          </div>
+          <div class="coach-chat-thread" id="coachChatThread" role="log" aria-live="polite" aria-label="MoneyWise AI conversation"></div>
+        </div>
+      </div>
+
+      <footer class="coach-fs-footer">
+        <div class="coach-fs-inner">
+          <form id="coachQuestionForm" class="coach-composer" autocomplete="off" novalidate>
+            <textarea
+              id="coachQuestionInput"
+              class="form-control coach-input"
+              rows="1"
+              placeholder="Ask a finance question..."
+              inputmode="text"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="sentences"
+              spellcheck="false"
+              enterkeyhint="enter"
+              maxlength="500"
+              aria-label="Ask a finance question"
+            ></textarea>
+            <button type="submit" class="btn btn-primary coach-send-btn" id="sendCoachQuestionBtn" aria-label="Send finance question" title="Send">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+            </button>
+          </form>
+          <p class="form-error coach-error hidden" id="coachError"></p>
+        </div>
+      </footer>
+
+      <!-- Chat history sheet, opened by holding the New Chat button. -->
+      <div class="coach-history-layer hidden" id="coachHistoryLayer">
+        <section
+          class="coach-history-sheet glass-panel"
+          id="coachHistorySheet"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="coachHistoryTitle"
+        >
+          <div class="coach-history-head">
+            <div>
+              <h2 class="coach-history-title" id="coachHistoryTitle">Chat History</h2>
+              <p class="meta-text coach-history-hint">Pick any chat to open it again.</p>
+            </div>
+            <button type="button" class="icon-btn icon-btn-sm" id="closeCoachHistoryBtn" aria-label="Close chat history">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div class="coach-history-list" id="coachHistoryList"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="glass-panel toast hidden" id="toastBanner" role="status" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
