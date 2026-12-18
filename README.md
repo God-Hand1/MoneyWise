@@ -14,7 +14,7 @@
 
 MoneyWise is a personal finance tracker for students. It records pocket money received and money spent, shows where the money goes by category, and tracks progress toward a savings goal with a target date. It runs entirely in the browser with plain HTML, CSS, and JavaScript, keeps data in `localStorage`, and needs no account, login, or backend server.
 
-**Live app:** [moneywise-glkj.onrender.com](https://moneywise-glkj.onrender.com/) · **Source code:** [God-Hand1/MoneyWise](https://github.com/God-Hand1/MoneyWise)
+**Live app:** [moneywise-bjlq.onrender.com/](https://moneywise-bjlq.onrender.com//) · **Source code:** [God-Hand1/MoneyWise](https://github.com/God-Hand1/MoneyWise)
 
 <p align="center"><img src="screenshot-home.png" alt="MoneyWise home screen with a 1,200 rupee balance, smart alerts, and a spending-by-category donut chart" width="420"></p>
 
@@ -33,7 +33,7 @@ git clone https://github.com/God-Hand1/MoneyWise.git
 cd MoneyWise
 ```
 
-Then open `index.html` in your browser, or use the [live app](https://moneywise-glkj.onrender.com/). Opening the file directly runs the tracker in most browsers. The AI coach needs the app served from an allowed web address, so from a local file it answers with the built-in offline tips instead.
+Then open `index.html` in your browser, or use the [live app](https://moneywise-bjlq.onrender.com//). Opening the file directly runs the tracker in most browsers. The AI coach needs the app served from an allowed web address, so from a local file it answers with the built-in offline tips instead.
 
 ## Quick start
 
